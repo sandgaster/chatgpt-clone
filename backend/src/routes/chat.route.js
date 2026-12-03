@@ -4,6 +4,6 @@ import express from "express";
 const router = express.Router();
 
 
-router.post("/chatbot", chatController);
+router.post("/chat", chatController);
 
 export default router;

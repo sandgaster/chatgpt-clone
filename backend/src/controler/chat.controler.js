@@ -6,51 +6,49 @@ const chatController = async (req, res) => {
     try {
         const { id, message } = req.body;
 
-        // Find user history
+        if (!id || !message?.trim()) {
+            return res.status(400).json({
+                error: "User ID and message are required"
+            });
+        }
+
+        // Find existing conversation
         let chatHistory = await ChatHistory.findOne({
             userId: id
         });
 
-        if (chatHistory) {
-            // User exists: update existing history
-            await ChatHistory.updateOne(
-                { userId: id },
-                {
-                    $push: {
-                        message: message
-                    }
-                }
-            );
-
-            await chatHistory.save();
-
-        } else {
-            // User does not exist: create new history
+        // Create history if user does not exist
+        if (!chatHistory) {
             chatHistory = await ChatHistory.create({
                 userId: id,
-                messages: [{
-                    message: message
-                }]
+                messages: []
             });
         }
 
-        // Generate AI response
-        const reply = await main(message);
+        
+        chatHistory.messages.push({
+            role: "user",
+            content: message
+        });
 
-        // // Save AI response in same history
-        // chatHistory.messages.push({
-        //     role: "assistant",
-        //     message: reply
-        // });
+        
+        const reply = await main(chatHistory.messages);
 
-        // await chatHistory.save();
+        // Save Gemini response
+        chatHistory.messages.push({
+            role: "assistant",
+            content: reply
+        });
+
+        await chatHistory.save();
 
         return res.status(200).json({
-            reply
+            reply,
+            history: chatHistory.messages
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Chat Controller Error:", error);
 
         return res.status(500).json({
             error: error.message

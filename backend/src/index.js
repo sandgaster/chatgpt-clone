@@ -10,11 +10,27 @@ const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GEMINI_API_KEY
 });
 
-async function main(message) {
+async function main(messages) {
     try {
+        
+        const history = messages.map((msg) => ({
+            type: msg.role === "assistant"
+                ? "model_output"
+                : "user_input",
+
+            content: [
+                {
+                    type: "text",
+                    text: msg.content
+                }
+            ]
+        }));
+
+        // Send complete conversation history
         const interaction = await ai.interactions.create({
             model: "gemini-3.5-flash-lite",
-            input: message,
+            store: false,
+            input: history
         });
 
         return interaction.output_text;

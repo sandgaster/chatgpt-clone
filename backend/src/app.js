@@ -1,13 +1,16 @@
 import express from 'express';
-import main from './index.js';
+import cors from 'cors';
+
 const app = express();
+app.use(cors());
+
 import chatRouter from './routes/chat.route.js';
 
 
 app.use(express.json());
 
 
-app.use('/user', chatRouter);
+app.use('/api', chatRouter);
 
 
 
